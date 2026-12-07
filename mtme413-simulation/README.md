@@ -1,32 +1,33 @@
-# MTME 413 — Autonomous Passage Execution Simulator
+# MTME 413 — ANS Simulation Lab V2
 
-Educational test bench for the density-change scenario at 19:15 LT (scenario 04). The actual assignment is a logical architecture and pseudocode report, not executable software.
+Interactive academic simulation of the 48 anonymous assignment scenarios. Defaults to scenario 04, 19:15 LT, water density 1015 → 1004 kg/m³.
 
-## Run
+## Open
 
-1. Download `index.html` from this branch (GitHub file view → Download raw file).
-2. Open it in a modern browser. No installation, dependencies, server or internet access required.
-3. Select Baseline, then Apply trigger. Or select Play passage to animate the schematic from 19:00 and apply the selected event at 19:15.
-4. Change numerical inputs or select another contingency scenario. Export trace CSV to save the calculations.
+Download index.html from GitHub and open in a modern browser. The app is self-contained and does not need a server, dependencies or external scripts. Optional chart image is loaded locally only.
+
+To publish as a regular GitHub Pages website: repository Settings → Pages → Deploy from a branch → mtme413-simulation / (root) → Save. The application path is /-brahimm/mtme413-simulation/. Pages must be enabled by a repository administrator; this repo update does not itself enable Pages.
+
+## Features
+
+- 48 numbered trigger cases, adjustable timestamp and playback rate, editable baseline data.
+- Piecewise route animation, current compensation, XTD, wheel-over reference points and look-ahead cone.
+- Synthetic depth cells change classification as safe depth changes; optional chart image and four waypoint calibration.
+- Before/after vertical cross-section, complete numerical trace table, conditional decision trace, output commands and alarms, bridge equipment and sensor contingency.
+- Export trace CSV and print proof.
 
 ## Regression reference (27 m reference sounding)
 
-| Parameter | Baseline | Density trigger |
+| Variable | Before | Density trigger |
 |---|---:|---:|
-| Density (kg/m³) | 1015 | 1004 |
-| STW (kn) | 8 | 8 |
-| Density correction (m) | 0.10280 | 0.21588 |
-| Dynamic draft (m) | 10.20800 | 10.32108 |
-| Final Net UKC (m) | 15.81126 | 15.69818 |
-| Company safety depth (m) | 10.61574 | 10.72882 |
-| CATZOC-adjusted safe chart depth (m) | 11.85280 | 11.96818 |
+| Density kg/m³ | 1015 | 1004 |
+| Final Net UKC m | 15.81126 | 15.69818 |
+| Dynamic draft m | 10.20800 | 10.32108 |
+| Company safety depth m | 10.61574 | 10.72882 |
+| CATZOC-adjusted safe chart depth m | 11.85280 | 11.96818 |
 
-UKC loss: 0.11308 m. Minimum required UKC: 0.967 m.
+UKC loss = 0.11308 m. Numerical engine checked against all 48 cases.
 
-## Boundaries of this prototype
+## Boundaries
 
-- Route positions use a constant-current straight-leg kinematic approximation, without pilot dwell or wheel-over dynamics. The schematic is not an ENC or a georeferenced chart. Changing speed/current recomputes the estimated position from departure; the timeline does not integrate historical changes.
-- 27 m is a chart sounding reference, not the verified minimum swept-corridor depth. The 0.91 m tide and 1013.25 mb pressure reference are working assumptions. The local current is not verified for the whole passage.
-- The assigned Barrass squat test formula is outside its stated H/T range at 27 m. The model explicitly flags this. No route authorization is issued.
-- Ten events can be demonstrated; sensor and pilot contingencies display proposed requests only. They do not implement real-world sensor fusion, ENC polygon generation, vessel dynamics or control.
-- No original course documents, private recording, personal identifiers or student report are published here. Validate the assignment parameters and student-defined rules independently.
+Educational only. No real ENC geometry or live control. Synthetic cells are not measured chart depths. 27 m is a reference sounding, not confirmed swept corridor minimum. Tide, constant current, pressure reference, heel and pilot dwell are assumptions. Position is a straight-leg approximation without actual turn dynamics. The assigned Barrass test equation is outside its stated H/T range at 27 m. No route authorization is issued. Student must independently validate the decision rules and actual chart values. Names and original course documents are not published.
