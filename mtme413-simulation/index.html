@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MTME 413 | ANS simulation</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1724;--panel:#13283a;--line:#365165;--muted:#a9bdcb;--cyan:#58cbea;--orange:#f6b960}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf6fa;font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:24px}h1{font-size:clamp(22px,4vw,34px);margin:6px 0}h2{font-size:18px}p{line-height:1.5}small,.muted{color:var(--muted)}.notice{border-left:3px solid var(--orange);padding:8px 12px;background:#2d2924}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.panel{background:var(--panel);border:1px solid var(--line);padding:16px;border-radius:12px;min-width:0}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:grid;gap:5px;font-size:13px;color:var(--muted)}input,select,button{font:inherit;color:inherit;background:#0b1c2c;border:1px solid var(--line);padding:9px;border-radius:6px;width:100%}button{cursor:pointer;background:#185570}button.secondary{background:#172b3e}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.buttons button{flex:1;min-width:105px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi{padding:10px;background:#0a1c2b;border-radius:6px}.kpi strong{display:block;font-size:clamp(17px,3vw,27px);color:var(--cyan)}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;background:#07131e;border-radius:6px;padding:12px;font-size:12px;max-height:380px;overflow:auto}svg{width:100%;height:auto;background:#0b1e30;border:1px solid var(--line);border-radius:8px}footer{font-size:12px;color:var(--muted);margin:18px 0} @media(max-width:460px){main{padding:12px}.kpis{grid-template-columns:1fr 1fr}.inputs{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<small>MTME 413 / ACADEMIC TEST BENCH / STUDENT SCENARIO 04</small><h1>Autonomous Passage Execution Simulator</h1>
+<p class="notice">Educational calculation test only — NOT an ECDIS or a navigation authorization. Soundings are reference points, not verified corridor minima. Route is schematic; constant current, instantaneous turns, no pilot dwell. Tide 0.91 m is approximate. Barrass test model may be outside the stated H/T range. No live vessel control.</p>
+<div class="grid"><section class="panel"><h2>01 / Scenario & inputs</h2>
+<label>Trigger event<select id="event"><option value="density">Density reduction 1015 → 1004</option><option value="wave">Wave response increase to 0.9 m</option><option value="pressure">Pressure change to 1003 mb</option><option value="obstruction">VTS obstruction 0.3 → 1.4 m</option><option value="stw">Propulsion surge to 11.8 kn</option><option value="heel">Heel increases to 4.5°</option><option value="gnss">GNSS degradation</option><option value="discrepancy">Echo sounding 2.5 m shallower</option><option value="delay">Pilot delay 10 min</option><option value="zoc">CATZOC B → C</option></select></label>
+<div class="buttons"><button id="before" class="secondary">Baseline</button><button id="apply">Apply trigger</button><button id="run">Play passage</button></div>
+<div class="inputs" id="inputs"></div>
+<label style="margin-top:10px">Elapsed minutes (from 19:00)<input type="range" id="minute" min="0" max="35" value="15" step=".1"></label><div id="time"></div></section>
+<section class="panel"><h2>02 / Route schematic</h2><svg id="route" viewBox="0 0 350 350" role="img" aria-label="Schematic route WP0 to WP Last"></svg><p id="nav" class="muted"></p><p class="muted">146°T / 2.08 NM → 164°T / 1.18 NM → 171.5°T / 1.40 NM. Position estimate is not a chart fix.</p><h2>03 / Safety assessment</h2><div class="kpis" id="kpis"></div><p id="status"></p></section></div>
+<div class="grid" style="margin-top:16px"><section class="panel"><h2>04 / Trace table (m unless stated)</h2><table><thead><tr><th>Variable</th><th>Baseline</th><th>Current</th></tr></thead><tbody id="trace"></tbody></table><div class="buttons"><button id="csv">Export trace CSV</button></div></section><section class="panel"><h2>05 / Output commands</h2><pre id="log" aria-live="polite"></pre><h2>06 / Model & limitations</h2><p>Density correction = 0.257 × (1025 − ρ) / 25. Squat test = 0.68 × STW² / 100. UKC = dynamic depth − dynamic draft − CATZOC depth uncertainty. Minimum UKC = 0.967 m. Safety depth excludes CATZOC; the separate safe chart depth includes it.</p><p class="muted">Pressure reference 1013.25 mb is a modelling assumption. No ENC polygons or live sensors are available. GNSS, echo sounder and pilot events produce contingency requests, not automated steering or engine commands. Student must validate decision rules and chart values.</p></section></div><footer>Source basis: assignment route and Midterm company parameters. No private documents or personal information included.</footer>
+</main><script>
+const model=function model(p){
+ const rad=Math.PI/180, categories={A1:[5,.5,.01],A2:[20,1,.02],B:[50,1,.02],C:[500,2,.05]};
+ const z=categories[p.zoc], density=.257*(1025-p.density)/25, squat=.68*p.stw**2/100, heel=16.1*Math.sin(Math.abs(p.heel)*rad), pressure=(1013.25-p.pressure)*.3/34;
+ const depth=p.depth+p.tide+pressure-p.obstruction, draft=9.67+density+squat+p.wave+heel, cat=z[1]+z[2]*p.depth, ukc=depth-draft-cat, min=.967, sd=draft+min+p.obstruction-pressure-p.tide, safe=(sd+z[1])/(1-z[2]), buffer=z[0]+36.1, ratio=depth/(9.67+density);
+ let squatLimit=depth-9.67-density-p.wave-heel-cat-min;
+ const maxSpeed=squatLimit>=0?Math.sqrt(100*squatLimit/.68):0;
+ const legs=[[146,2.08],[164,1.18],[171.5,1.40]];
+ let remaining=p.minute/60, e=0,n=0, active=0, travel=0, heading=0,sog=0, feasible=true;
+ for(let i=0;i<legs.length;i++){
+   const [c,len]=legs[i], along=p.current*Math.cos((p.direction-c)*rad), cross=p.current*Math.sin((p.direction-c)*rad);
+   if(Math.abs(cross)>=p.stw){feasible=false;break;}
+   const h=c-Math.asin(cross/p.stw)/rad, g=Math.sqrt(p.stw*p.stw-cross*cross)+along;
+   if(g<=0){feasible=false;break;}
+   const dist=Math.min(len,Math.max(0,remaining*g)); e+=dist*Math.sin(c*rad); n+=dist*Math.cos(c*rad); travel+=dist; active=i;heading=(h+360)%360;sog=g;
+   remaining-=dist/g; if(remaining<=1e-10)break;
+ }
+ const local=ukc>=min, valid=ratio>=1.1&&ratio<=1.5, alarm=[];
+ if(p.density!==1015)alarm.push("DENSITY CHANGED — RECALCULATE DRAFT");
+ if(p.wave>0)alarm.push("WAVE ALLOWANCE UPDATED");
+ if(p.pressure!==1019)alarm.push("PRESSURE CORRECTION UPDATED");
+ if(p.obstruction!==.3)alarm.push("OBSTRUCTION HEIGHT UPDATED");
+ if(p.stw>8)alarm.push("PROPULSION SPEED EXCEEDS PLAN");
+ if(p.heel>0)alarm.push("HEEL ALLOWANCE UPDATED");
+ if(p.zoc!=="B")alarm.push("CATZOC UPDATED");
+ if(!p.gnss)alarm.push("GNSS UNRELIABLE — isolate invalid fix; DR + independent radar fix; verify PI / clearing lines");
+ if(p.discrepancy>0)alarm.push("DEPTH DISCREPANCY — verify transducer reference, position, chart and suspected shoal");
+ if(p.delay>0)alarm.push("PILOT DELAY — recalculate ETA and assess safe waiting options");
+ if(!local)alarm.push("INSUFFICIENT LOCAL UKC — assess speed reduction before reroute");
+ if(!valid)alarm.push("BARRASS TEST MODEL OUTSIDE H/T RANGE — verification required");
+ if(!feasible)alarm.push("CURRENT COMPENSATION INFEASIBLE");
+ return {density,squat,heel,pressure,depth,draft,cat,ukc,min,sd,safe,buffer,ratio,maxSpeed,active,heading,sog,travel,e,n,local,valid,feasible,alarm};
+};
+const baseline={"density":1015,"stw":8,"depth":27,"tide":0.91,"obstruction":0.3,"pressure":1019,"wave":0,"heel":0,"zoc":"B","current":0.7,"direction":131,"minute":15,"gnss":true,"discrepancy":0,"delay":0};
+const fields=[["density","Water density kg/m³",1000,1030,.1],["stw","STW kn",3.5,15,.1],["depth","Chart sounding m",.1,100,.1],["tide","Tide m",-5,15,.01],["pressure","Pressure mb",950,1060,.1],["obstruction","Obstruction m",0,10,.1],["wave","Wave allowance m",0,5,.1],["heel","Heel °",0,5,.1],["current","Current kn",0,8,.1],["direction","Current set °T",0,359.9,.1],["discrepancy","Depth discrepancy m",0,10,.1],["delay","Pilot delay min",0,60,1]];
+let state={...baseline},timer=null;const $=id=>document.getElementById(id), f=(x,d=3)=>Number.isFinite(x)?x.toFixed(d):"N/A";
+$("inputs").innerHTML=fields.map(([id,label,min,max,step])=>'<label>'+label+'<input type="number" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join("")+'<label>CATZOC<select id="zoc"><option>A1</option><option>A2</option><option>B</option><option>C</option></select></label><label>GNSS integrity<select id="gnss"><option value="true">Reliable (test)</option><option value="false">Unreliable</option></select></label>';
+function sync(){for(const [id] of fields)$(id).value=state[id];$("zoc").value=state.zoc;$("gnss").value=String(state.gnss);$("minute").value=state.minute;}
+function read(){for(const [id,label,min,max] of fields){const raw=$(id).value,v=Number(raw);if(raw===""||!Number.isFinite(v)||v<min||v>max){$("status").textContent="Invalid input: "+label;return false;}state[id]=v;}state.zoc=$("zoc").value;state.gnss=$("gnss").value==="true";state.minute=Number($("minute").value);return true;}
+function clock(m){let s=Math.round(m*60);return "19:"+String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+function draw(r){const origin=[75,35],scale=65, rad=Math.PI/180, legs=[[146,2.08],[164,1.18],[171.5,1.4]], pts=[origin];for(const [c,len] of legs){const q=pts.at(-1);pts.push([q[0]+scale*len*Math.sin(c*rad),q[1]-scale*len*Math.cos(c*rad)]);}const pos=[origin[0]+scale*r.e,origin[1]-scale*r.n];$("route").innerHTML='<path d="M20 45V12L15 22M20 12L25 22" stroke="#a9bdcb" fill="none"/><text x="14" y="9" fill="#a9bdcb" font-size="10">N</text><polyline points="'+pts.map(p=>p.join(",")).join(" ")+'" fill="none" stroke="#58cbea" stroke-width="3" stroke-dasharray="6 4"/>'+pts.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#edf6fa"/><text x="'+(p[0]+9)+'" y="'+(p[1]+2)+'" font-size="11" fill="#edf6fa">'+["WP0","Pilot B","WP2","WP Last"][i]+'</text>').join("")+'<circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="7" fill="#f6b960" stroke="#fff"/><text x="'+(pos[0]-10)+'" y="'+(pos[1]-12)+'" text-anchor="end" font-size="11" fill="#f6b960">'+clock(state.minute)+'</text>';}
+let rows=[];
+function render(){if(!read())return;const a=model({...baseline,minute:state.minute,depth:state.depth,tide:state.tide,current:state.current,direction:state.direction}), b=model(state);
+ $("time").textContent=clock(state.minute)+" LT";draw(b);$("nav").textContent="Leg "+(b.active+1)+" | Heading "+f(b.heading,2)+"°T | SOG "+f(b.sog,2)+" kn | Distance "+f(b.travel,3)+" NM (conditional)";
+ $("kpis").innerHTML=[["Final Net UKC",f(b.ukc)+" m"],["Safety depth",f(b.sd)+" m"],["Safe chart depth",f(b.safe)+" m"]].map(([k,v])=>'<div class="kpi"><small>'+k+'</small><strong>'+v+'</strong></div>').join("");
+ $("status").textContent=(b.local?"LOCAL UKC TEST: COMPLY":"LOCAL UKC TEST: NOT COMPLY")+" • "+(b.valid?"H/T within assigned range":"H/T outside assigned range")+" • ROUTE AUTHORIZATION PENDING";
+ rows=[["Water density kg/m³",1015,state.density],["STW kn",8,state.stw],["Chart sounding",state.depth,state.depth],["Tide",state.tide,state.tide],["Pressure correction",a.pressure,b.pressure],["Obstruction",.3,state.obstruction],["Dynamic depth",a.depth,b.depth],["Density correction",a.density,b.density],["Squat (test)",a.squat,b.squat],["Wave allowance",0,state.wave],["Heel allowance",a.heel,b.heel],["Dynamic draft",a.draft,b.draft],["Net UKC",a.depth-a.draft,b.depth-b.draft],["CATZOC uncertainty",a.cat,b.cat],["Final Net UKC",a.ukc,b.ukc],["Minimum UKC",a.min,b.min],["Company safety depth",a.sd,b.sd],["Safe chart depth",a.safe,b.safe],["No-go buffer",a.buffer,b.buffer],["H/T",a.ratio,b.ratio]];
+ $("trace").innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+f(r[1],5)+'</td><td>'+f(r[2],5)+'</td></tr>').join("");
+ let lines=[clock(state.minute)+" LT | SIMULATION TRACE",...b.alarm,"UPDATE DYNAMIC DRAFT = "+f(b.draft,5)+" m","UPDATE FINAL NET UKC = "+f(b.ukc,5)+" m","UPDATE SAFETY DEPTH = "+f(b.sd,5)+" m","UPDATE SAFE CHART DEPTH = "+f(b.safe,5)+" m","UPDATE NO-GO BUFFER = "+f(b.buffer,1)+" m","REQUEST REGENERATION OF NO-GO POLYGONS","REQUEST FORWARD CONE / ROUTE CHECK",b.local?"UKC-DRIVEN REDUCTION NOT REQUIRED (TEST)":b.valid&&b.maxSpeed>=3.5?"EVALUATE CANDIDATE STW ≤ "+f(Math.min(8,b.maxSpeed),2)+" kn":"EVALUATE ALTERNATIVE SAFE ROUTE / CONTINGENCY","VERIFY PILOT STATUS AND CURRENT DATA","ROUTE AUTHORIZATION: PENDING — NO LIVE CONTROL","RECORD EVENT AND TRACE"];
+ $("log").textContent=lines.join("\n");}
+function reset(){state={...baseline};sync();render();}
+function apply(){const k=$("event").value;const values={density:1004,wave:.9,pressure:1003,obstruction:1.4,stw:11.8,heel:4.5,gnss:false,discrepancy:2.5,delay:10,zoc:"C"};state[k]=values[k];sync();render();}
+$("before").onclick=()=>{clearInterval(timer);timer=null;$("run").textContent="Play passage";reset();};$("apply").onclick=apply;
+$("run").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("run").textContent="Play passage";return;}state={...baseline,minute:0};sync();render();$("run").textContent="Pause";timer=setInterval(()=>{let old=state.minute;state.minute=Math.min(35,state.minute+.2);if(old<15&&state.minute>=15)apply();sync();render();if(state.minute>=35){clearInterval(timer);timer=null;$("run").textContent="Play passage";}},100);};
+$("inputs").addEventListener("input",render);$("minute").addEventListener("input",render);$("csv").onclick=()=>{const csv=["Variable,Baseline,Current",...rows.map(r=>r.join(","))].join("\n");const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const a=document.createElement("a");a.href=u;a.download="ans_trace.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};sync();render();
+</script></body></html>
